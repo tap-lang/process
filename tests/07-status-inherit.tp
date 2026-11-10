@@ -1,6 +1,8 @@
 // status_inherit() 应继承标准流并返回退出码；这里的输出会直接进入测试进程的标准流。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
 
 fn main(): i32 {
     let c: Case = lib.case();

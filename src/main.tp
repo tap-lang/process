@@ -1,5 +1,7 @@
 // command 模块的用法演示，同时也是它的测试。
 import command;
+import command.Command;
+import command.Output;
 import std.vec as vec;
 
 fn main(): i32 {
