@@ -1,9 +1,12 @@
-// 被信号终止的子进程没有普通退出码，应返回 -1。
+// 被信号终止的子进程没有普通退出码，应按约定返回 -1。
+// Windows 没有信号：MSYS 的 sh 收到 SIGTERM 后自己用 15 << 8 退出，拿不到
+// POSIX 的「被信号终止」状态，只保证不是 0。
 import lib;
 import lib.Case;
 import command as proc;
 import command.Command;
 import command.Output;
+import std.sys as sys;
 
 fn main(): i32 {
     let c: Case = lib.case();
@@ -14,7 +17,13 @@ fn main(): i32 {
     let result: Result<Output, String> = proc.output(command);
     match (result) {
         Result.Ok(value) => {
-            c = lib.expect_i32(c, value.status, -1, "信号终止状态");
+            if (sys.is_windows()) {
+                if (value.status == 0) {
+                    c = lib.fail(c, "被终止的子进程不应返回 0");
+                }
+            } else {
+                c = lib.expect_i32(c, value.status, -1, "信号终止状态");
+            }
         }
         Result.Err(reason) => {
             c = lib.fail(c, "信号终止不应返回 Err: " + reason);

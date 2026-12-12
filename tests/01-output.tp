@@ -4,8 +4,8 @@ import lib.Case;
 import command as proc;
 import command.Command;
 import command.Output;
-import std.vec as vec;
 import std.vec.Vec;
+import std.vec as vec;
 
 fn main(): i32 {
     let c: Case = lib.case();
