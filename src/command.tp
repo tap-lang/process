@@ -1,7 +1,9 @@
 // 子进程执行：类似 Rust 的 std::process::Command。
 import std.memory as memory;
 import std.vec as vec;
+import std.vec.Vec;
 import std.string_builder as sb;
+import std.string_builder.StringBuilder;
 
 extern fn pipe(fds: *i32): i32;
 extern fn fork(): i32;
@@ -16,6 +18,8 @@ extern fn _exit(code: i32): i32;
 
 const READ_CHUNK: u64 = 4096;
 const POLLIN: i16 = 1;
+// POLLIN | POLLERR | POLLHUP：子进程退出后管道只剩 POLLHUP，只盯 POLLIN 会空转。
+const POLL_READABLE: i16 = 25;
 
 struct PollFd {
     fd: i32,
@@ -59,8 +63,7 @@ pub fn new(program: String): Command {
 }
 
 pub fn arg(command: Command, value: String): Command {
-    let updated: Vec<String> = vec.push(command.args, value);
-    command.args = updated;
+    command.args.push(value);
     return command;
 }
 
@@ -73,10 +76,8 @@ pub fn args(command: Command, values: Vec<String>): Command {
 }
 
 pub fn env(command: Command, key: String, value: String): Command {
-    let updated_keys: Vec<String> = vec.push(command.env_keys, key);
-    let updated_values: Vec<String> = vec.push(command.env_values, value);
-    command.env_keys = updated_keys;
-    command.env_values = updated_values;
+    command.env_keys.push(key);
+    command.env_values.push(value);
     return command;
 }
 
@@ -121,52 +122,52 @@ fn capture_both(out_fd: i32, err_fd: i32): Captured {
         if (ready <= 0) {
             break;
         }
-        if (open_out && (fds[0].revents & POLLIN) != 0) {
+        if (open_out && (fds[0].revents & POLL_READABLE) != 0) {
             let count: i64 = read(out_fd, &buffer[0], READ_CHUNK);
             if (count <= 0) {
                 open_out = false;
             } else {
                 for (let i: i64 = 0; i < count; i = i + 1) {
-                    builder_out = sb.append_byte(builder_out, buffer[i as uint]);
+                    builder_out.append_byte(buffer[i as uint]);
                 }
             }
         }
-        if (open_err && (fds[1].revents & POLLIN) != 0) {
+        if (open_err && (fds[1].revents & POLL_READABLE) != 0) {
             let count: i64 = read(err_fd, &buffer[0], READ_CHUNK);
             if (count <= 0) {
                 open_err = false;
             } else {
                 for (let i: i64 = 0; i < count; i = i + 1) {
-                    builder_err = sb.append_byte(builder_err, buffer[i as uint]);
+                    builder_err.append_byte(buffer[i as uint]);
                 }
             }
         }
     }
 
     return Captured {
-        stdout: sb.to_string(builder_out),
-        stderr: sb.to_string(builder_err),
+        stdout: builder_out.to_string(),
+        stderr: builder_err.to_string(),
     };
 }
 
 pub fn output(command: Command): Result<Output, String> {
-    let argument_count: uint = vec.len(command.args);
-    let env_count: uint = vec.len(command.env_keys);
+    let argument_count: uint = command.args.len();
+    let env_count: uint = command.env_keys.len();
 
     let program: *u8 = to_c_string(command.program);
     let argv: Vec<*u8> = vec.new<*u8>();
-    argv = vec.push(argv, program);
+    argv.push(program);
     for (let i: uint = 0; i < argument_count; i = i + 1) {
-        argv = vec.push(argv, to_c_string(vec.get(command.args, i)));
+        argv.push(to_c_string(command.args.get(i)));
     }
     let terminator: *u8 = null;
-    argv = vec.push(argv, terminator);
+    argv.push(terminator);
 
     let env_names: Vec<*u8> = vec.new<*u8>();
     let env_values: Vec<*u8> = vec.new<*u8>();
     for (let i: uint = 0; i < env_count; i = i + 1) {
-        env_names = vec.push(env_names, to_c_string(vec.get(command.env_keys, i)));
-        env_values = vec.push(env_values, to_c_string(vec.get(command.env_values, i)));
+        env_names.push(to_c_string(command.env_keys.get(i)));
+        env_values.push(to_c_string(command.env_values.get(i)));
     }
 
     let directory: *u8 = null;
@@ -207,8 +208,8 @@ pub fn output(command: Command): Result<Output, String> {
             chdir(directory);
         }
         for (let i: uint = 0; i < env_count; i = i + 1) {
-            let name: *u8 = vec.get(env_names, i);
-            let value: *u8 = vec.get(env_values, i);
+            let name: *u8 = env_names.get(i);
+            let value: *u8 = env_values.get(i);
             setenv(name, value, 1);
         }
         execvp(program, argv.data);
@@ -236,6 +237,62 @@ pub fn output(command: Command): Result<Output, String> {
         stdout: captured.stdout,
         stderr: captured.stderr,
     });
+}
+
+// 继承当前进程的标准输入输出运行命令，适合 git clone/fetch 这类需要实时进度的场景。
+pub fn status_inherit(command: Command): Result<i32, String> {
+    let argument_count: uint = command.args.len();
+    let env_count: uint = command.env_keys.len();
+
+    let program: *u8 = to_c_string(command.program);
+    let argv: Vec<*u8> = vec.new<*u8>();
+    argv.push(program);
+    for (let i: uint = 0; i < argument_count; i = i + 1) {
+        argv.push(to_c_string(command.args.get(i)));
+    }
+    let terminator: *u8 = null;
+    argv.push(terminator);
+
+    let env_names: Vec<*u8> = vec.new<*u8>();
+    let env_values: Vec<*u8> = vec.new<*u8>();
+    for (let i: uint = 0; i < env_count; i = i + 1) {
+        env_names.push(to_c_string(command.env_keys.get(i)));
+        env_values.push(to_c_string(command.env_values.get(i)));
+    }
+
+    let directory: *u8 = null;
+    let directory_path: String = command.working_dir;
+    if (directory_path.len() > 0) {
+        directory = to_c_string(directory_path);
+    }
+
+    let pid: i32 = fork();
+    if (pid < 0) {
+        return Result.Err("fork() failed");
+    }
+
+    if (pid == 0) {
+        if (directory != null) {
+            chdir(directory);
+        }
+        for (let i: uint = 0; i < env_count; i = i + 1) {
+            let name: *u8 = env_names.get(i);
+            let value: *u8 = env_values.get(i);
+            setenv(name, value, 1);
+        }
+        execvp(program, argv.data);
+        _exit(127);
+        return Result.Err("unreachable");
+    }
+
+    let status: [i32; 1] = [0; 1];
+    waitpid(pid, &status[0], 0);
+
+    let code: i32 = -1;
+    if ((status[0] & 127) == 0) {
+        code = (status[0] >> 8) & 255;
+    }
+    return Result.Ok(code);
 }
 
 pub fn status(command: Command): Result<i32, String> {

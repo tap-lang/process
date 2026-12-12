@@ -1,6 +1,9 @@
 // 两路输出都超过常见管道容量，验证 poll 同时排空 stdout/stderr，不死锁也不截断。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     let c: Case = lib.case();

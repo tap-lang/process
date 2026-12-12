@@ -1,6 +1,9 @@
 // 被信号终止的子进程没有普通退出码，应返回 -1。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     let c: Case = lib.case();

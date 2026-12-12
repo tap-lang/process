@@ -1,6 +1,9 @@
 // execvp 失败按约定返回 127；status() 只返回退出码。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     let c: Case = lib.case();

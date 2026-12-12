@@ -1,6 +1,7 @@
 // command 模块的用法演示，同时也是它的测试。
 import command;
-import std.vec as vec;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     // 1. 捕获 stdout
@@ -9,10 +10,10 @@ fn main(): i32 {
     let result: Result<Output, String> = command.output(echo);
     match (result) {
         Result.Ok(value) => {
-            print("[echo] exit=%d out=%s", value.status, value.stdout);
+            print("[echo] exit={} out={}", value.status, value.stdout);
         }
         Result.Err(reason) => {
-            print("[echo] error: %s\n", reason);
+            print("[echo] error: {}\n", reason);
         }
     }
 
@@ -23,12 +24,12 @@ fn main(): i32 {
     let result2: Result<Output, String> = command.output(script);
     match (result2) {
         Result.Ok(value) => {
-            print("[split] exit=%d\n", value.status);
-            print("  out=%s", value.stdout);
-            print("  err=%s", value.stderr);
+            print("[split] exit={}\n", value.status);
+            print("  out={}", value.stdout);
+            print("  err={}", value.stderr);
         }
         Result.Err(reason) => {
-            print("[split] error: %s\n", reason);
+            print("[split] error: {}\n", reason);
         }
     }
 
@@ -38,10 +39,10 @@ fn main(): i32 {
     let result3: Result<Output, String> = command.output(pwd);
     match (result3) {
         Result.Ok(value) => {
-            print("[cwd] %s", value.stdout);
+            print("[cwd] {}", value.stdout);
         }
         Result.Err(reason) => {
-            print("[cwd] error: %s\n", reason);
+            print("[cwd] error: {}\n", reason);
         }
     }
 
@@ -53,10 +54,10 @@ fn main(): i32 {
     let result4: Result<Output, String> = command.output(show_env);
     match (result4) {
         Result.Ok(value) => {
-            print("[env] %s", value.stdout);
+            print("[env] {}", value.stdout);
         }
         Result.Err(reason) => {
-            print("[env] error: %s\n", reason);
+            print("[env] error: {}\n", reason);
         }
     }
 
@@ -65,10 +66,10 @@ fn main(): i32 {
     let result5: Result<Output, String> = command.output(missing);
     match (result5) {
         Result.Ok(value) => {
-            print("[missing] exit=%d\n", value.status);
+            print("[missing] exit={}\n", value.status);
         }
         Result.Err(reason) => {
-            print("[missing] error: %s\n", reason);
+            print("[missing] error: {}\n", reason);
         }
     }
 
@@ -77,10 +78,10 @@ fn main(): i32 {
     let result6: Result<i32, String> = command.status(check);
     match (result6) {
         Result.Ok(code) => {
-            print("[status] exit=%d\n", code);
+            print("[status] exit={}\n", code);
         }
         Result.Err(reason) => {
-            print("[status] error: %s\n", reason);
+            print("[status] error: {}\n", reason);
         }
     }
 

@@ -1,6 +1,9 @@
 // stdout/stderr 必须分流；正常启动的非零退出码仍然是 Result.Ok。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     let c: Case = lib.case();

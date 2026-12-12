@@ -8,14 +8,14 @@ pub fn case(): Case {
 }
 
 pub fn fail(c: Case, message: String): Case {
-    print("    FAIL: %s\n", message);
+    print("    FAIL: {}\n", message);
     c.failures = c.failures + 1;
     return c;
 }
 
 pub fn expect_i32(c: Case, actual: i32, expected: i32, label: String): Case {
     if (actual != expected) {
-        print("    FAIL: %s 应为 %d，实际为 %d\n", label, expected, actual);
+        print("    FAIL: {} 应为 {}，实际为 {}\n", label, expected, actual);
         c.failures = c.failures + 1;
     }
     return c;
@@ -23,9 +23,9 @@ pub fn expect_i32(c: Case, actual: i32, expected: i32, label: String): Case {
 
 pub fn expect_string(c: Case, actual: String, expected: String, label: String): Case {
     if (actual != expected) {
-        print("    FAIL: %s 不匹配\n", label);
-        print("      期望: <%s>\n", expected);
-        print("      实际: <%s>\n", actual);
+        print("    FAIL: {} 不匹配\n", label);
+        print("      期望: <{}>\n", expected);
+        print("      实际: <{}>\n", actual);
         c.failures = c.failures + 1;
     }
     return c;
@@ -33,7 +33,7 @@ pub fn expect_string(c: Case, actual: String, expected: String, label: String): 
 
 pub fn expect_contains(c: Case, actual: String, expected: String, label: String): Case {
     if (!actual.contains(expected)) {
-        print("    FAIL: %s 中找不到 <%s>\n", label, expected);
+        print("    FAIL: {} 中找不到 <{}>\n", label, expected);
         c.failures = c.failures + 1;
     }
     return c;

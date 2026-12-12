@@ -1,16 +1,20 @@
 // output() 应捕获标准输出，并保留带空格和空字符串参数的边界。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 import std.vec as vec;
+import std.vec.Vec;
 
 fn main(): i32 {
     let c: Case = lib.case();
     let values: Vec<String> = vec.new<String>();
-    values = values.push("-c");
-    values = values.push("printf '<%s><%s>' \"$1\" \"$2\"");
-    values = values.push("test-shell");
-    values = values.push("hello world");
-    values = values.push("");
+    values.push("-c");
+    values.push("printf '<%s><%s>' \"$1\" \"$2\"");
+    values.push("test-shell");
+    values.push("hello world");
+    values.push("");
 
     let command: Command = proc.new("sh");
     command = proc.args(command, values);

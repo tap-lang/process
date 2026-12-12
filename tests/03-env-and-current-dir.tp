@@ -1,6 +1,9 @@
 // env() 后写入的同名变量应覆盖前值；current_dir() 只改变子进程目录。
 import lib;
+import lib.Case;
 import command as proc;
+import command.Command;
+import command.Output;
 
 fn main(): i32 {
     let c: Case = lib.case();
